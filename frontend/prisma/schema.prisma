@@ -1,0 +1,24 @@
+// Prisma schema
+// Docs: https://pris.ly/d/prisma-schema
+//
+// Using SQLite for local development. To migrate to Postgres:
+//   1. Change `provider` to "postgresql".
+//   2. Update DATABASE_URL in .env.
+//   3. Run `npm run db:migrate -- --name init`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Placeholder model used to verify the Prisma connection works.
+// Replace / extend with real domain models in subsequent tasks.
+model HealthCheck {
+  id        Int      @id @default(autoincrement())
+  status    String   @default("ok")
+  createdAt DateTime @default(now())
+}

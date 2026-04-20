@@ -1,103 +1,111 @@
 # ProjectSetupTest
 
-A full-stack application with Python backend and Next.js frontend.
+Full-stack application. The primary application lives in `frontend/` (Next.js 14
++ TypeScript + Tailwind + Prisma). An optional Python/FastAPI service is
+available in `backend/` but is not required for the Next.js app to run.
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14 with TypeScript
-- **Backend**: Python with FastAPI
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript (strict mode)
 - **Styling**: Tailwind CSS
-- **Code Quality**: ESLint, Prettier, Black, isort
+- **ORM**: Prisma
+- **Database**: SQLite (local dev) · Postgres-ready (production)
+- **Code Quality**: ESLint, Prettier
+- **Optional backend**: Python / FastAPI (in `backend/`)
 
 ## Project Structure
 
 ```
-├── frontend/          # Next.js application
-├── backend/           # Python FastAPI application
+.
+├── frontend/                 # Next.js application (primary)
+│   ├── prisma/
+│   │   └── schema.prisma     # Database schema (SQLite dev, Postgres prod)
+│   ├── src/
+│   │   ├── app/              # App Router (pages, layouts, route handlers)
+│   │   ├── components/       # Reusable React components
+│   │   └── lib/              # Shared utilities (Prisma client, helpers)
+│   ├── .env.example
+│   ├── next.config.mjs
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── tsconfig.json
+├── backend/                  # Optional Python FastAPI service
 ├── .gitignore
 └── README.md
 ```
 
-## Setup Instructions
-
-### Prerequisites
+## Prerequisites
 
 - Node.js 18+ and npm
-- Python 3.8+
-- pip
+- (Optional) Python 3.8+ if you want to run the FastAPI service
 
-### Backend Setup
+## Setup
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
+### 1. Install dependencies
 
-2. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   ```
+```bash
+cd frontend
+npm install
+```
 
-3. Activate the virtual environment:
-   ```bash
-   # On Windows
-   venv\Scripts\activate
-   
-   # On macOS/Linux
-   source venv/bin/activate
-   ```
+`postinstall` automatically runs `prisma generate`.
 
-4. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 2. Configure environment
 
-5. Start the development server:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
+```bash
+cp .env.example .env
+```
 
-The backend will be available at http://localhost:8000
+The default `DATABASE_URL` points at a local SQLite file (`./dev.db`). For
+Postgres, update the value as shown in `.env.example`.
 
-### Frontend Setup
+### 3. Initialize the database
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
+```bash
+npm run db:push
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+This creates `prisma/dev.db` and syncs the (currently empty) schema. Once
+models are added, use `npm run db:migrate` instead to create migration files.
 
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
+### 4. Start the dev server
 
-The frontend will be available at http://localhost:3000
+```bash
+npm run dev
+```
 
-## Available Scripts
+The app will be available at <http://localhost:3000>.
 
-### Frontend
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run lint:fix` - Fix ESLint issues
-- `npm run format` - Format code with Prettier
+## Available Scripts (frontend)
 
-### Backend
-- `uvicorn app.main:app --reload` - Start development server
-- `python -m pytest` - Run tests
-- `black .` - Format code with Black
-- `isort .` - Sort imports
-- `flake8 .` - Lint code
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Next.js in development mode |
+| `npm run build` | Production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm run lint:fix` | Fix ESLint issues |
+| `npm run format` | Format with Prettier |
+| `npm run format:check` | Check Prettier formatting |
+| `npm run typecheck` | Run `tsc --noEmit` |
+| `npm run db:generate` | Regenerate the Prisma client |
+| `npm run db:push` | Push schema to the database (no migration files) |
+| `npm run db:migrate` | Create & apply a new migration (dev) |
+| `npm run db:studio` | Open Prisma Studio |
 
-## API Documentation
+## Moving to Postgres
 
-When the backend is running, visit http://localhost:8000/docs for interactive API documentation.
+1. Change `provider` in `frontend/prisma/schema.prisma` from `sqlite` to
+   `postgresql`.
+2. Update `DATABASE_URL` in `.env` to a Postgres connection string.
+3. Run `npm run db:migrate -- --name init` to create the initial migration
+   against Postgres.
+
+## Optional: Python backend
+
+See `backend/` for a FastAPI service with its own `requirements.txt`. It is
+independent of the Next.js app.
 
 ## License
 

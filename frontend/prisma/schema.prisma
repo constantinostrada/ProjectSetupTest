@@ -1,0 +1,175 @@
+// Prisma schema for Employee Manager
+//
+// Provider is SQLite for local dev (DATABASE_URL=file:./dev.db).
+// SQLite does not support native enums in Prisma, so VacationStatus, LeaveType
+// and UserRole are stored as strings here and exposed as TypeScript enums/const
+// unions from `src/lib/enums.ts`. When moving to Postgres, switch the provider
+// below to "postgresql" and replace the `String` columns with the proper
+// `enum` references (see bottom of this file for the ready-to-use definitions).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Core models
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Authentication / login identity. Linked 1-1 to an Employee when role = EMPLOYEE.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  /// UserRole: "ADMIN" | "EMPLOYEE"
+  role         String   @default("EMPLOYEE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employee Employee?
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employees Employee[]
+}
+
+model Employee {
+  id           String    @id @default(cuid())
+  firstName    String
+  lastName     String
+  documentId   String    @unique
+  position     String
+  hireDate     DateTime
+  terminatedAt DateTime?
+  phone        String?
+  address      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  userId       String      @unique
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  vacations      Vacation[]
+  daysOff        DayOff[]
+  salaries       Salary[]
+  payrollRecords PayrollRecord[]
+
+  @@index([departmentId])
+  @@index([lastName, firstName])
+}
+
+/// A vacation request (multi-day, approval flow).
+model Vacation {
+  id         String    @id @default(cuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  startDate  DateTime
+  endDate    DateTime
+  days       Int
+  /// VacationStatus: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"
+  status     String    @default("PENDING")
+  reason     String?
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+/// A single-day leave (sick, personal, etc.) — shorter-form than vacation.
+model DayOff {
+  id         String   @id @default(cuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime
+  /// LeaveType: "SICK" | "PERSONAL" | "FAMILY" | "STUDY" | "UNPAID" | "OTHER"
+  type       String
+  paid       Boolean  @default(true)
+  reason     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([date])
+}
+
+/// Historical salary record. Multiple rows per employee track raises over time.
+model Salary {
+  id            String    @id @default(cuid())
+  employeeId    String
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  amount        Decimal
+  currency      String    @default("USD")
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([employeeId])
+  @@index([effectiveFrom])
+}
+
+/// An actual payroll run for a given period.
+model PayrollRecord {
+  id          String    @id @default(cuid())
+  employeeId  String
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  grossAmount Decimal
+  deductions  Decimal   @default(0)
+  netAmount   Decimal
+  currency    String    @default("USD")
+  paidAt      DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([employeeId, periodStart, periodEnd])
+  @@index([employeeId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Postgres-only enum definitions (kept here as documentation).
+// When switching provider = "postgresql", uncomment these blocks and change
+// the affected `String` fields to the matching enum type:
+//   User.role         -> UserRole
+//   Vacation.status   -> VacationStatus
+//   DayOff.type       -> LeaveType
+// ─────────────────────────────────────────────────────────────────────────────
+// enum UserRole {
+//   ADMIN
+//   EMPLOYEE
+// }
+//
+// enum VacationStatus {
+//   PENDING
+//   APPROVED
+//   REJECTED
+//   CANCELLED
+// }
+//
+// enum LeaveType {
+//   SICK
+//   PERSONAL
+//   FAMILY
+//   STUDY
+//   UNPAID
+//   OTHER
+// }

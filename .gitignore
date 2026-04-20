@@ -19,6 +19,10 @@ dist/
 .env.test.local
 .env.production.local
 
+# Prisma local SQLite DB
+prisma/*.db
+prisma/*.db-journal
+
 # Python
 __pycache__/
 *.py[cod]
